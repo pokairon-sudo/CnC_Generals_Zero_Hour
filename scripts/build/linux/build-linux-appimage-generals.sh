@@ -154,6 +154,10 @@ copy_optional_libs "${DXVK_LIB_DIR}" "libdxvk_d3d9.so*"
 copy_optional_libs "${SDL3_LIB_DIR}" "libSDL3.so*"
 copy_optional_libs "${SDL3_IMAGE_LIB_DIR}" "libSDL3_image.so*"
 copy_optional_libs "${OPENAL_LIB_DIR}" "libopenal.so*"
+copy_optional_libs "${BUILD_DIR}/_deps/gamemath-build" "libgm.so*"
+if [[ -f "${BUILD_DIR}/Patches/SagePatch/libsage_patch.so" ]]; then
+    cp -a "${BUILD_DIR}/Patches/SagePatch/libsage_patch.so" "${APPDIR}/usr/lib/"
+fi
 
 # GeneralsX @bugfix GitHubCopilot 10/04/2026 Bundle FFmpeg SONAME-compatible libs to avoid host version mismatch (e.g. Ubuntu 25.10).
 copy_codec_dep "libavcodec.so*"
@@ -218,6 +222,10 @@ if [[ -f "${DXVK_CONF_SRC}" ]]; then
     mkdir -p "${APPDIR}/usr/share/generalsx"
     cp "${DXVK_CONF_SRC}" "${APPDIR}/usr/share/generalsx/dxvk.conf"
 fi
+if [[ -f "${BUILD_DIR}/generalsx.big" ]]; then
+    mkdir -p "${APPDIR}/usr/share/generalsx"
+    cp -f "${BUILD_DIR}/generalsx.big" "${APPDIR}/usr/share/generalsx/generalsx.big"
+fi
 
 if [[ ! -f "${ICON_SRC}" ]]; then
     echo "ERROR: Missing icon asset: ${ICON_SRC}" >&2
@@ -281,6 +289,17 @@ fi
 if [[ -z "${CNC_GENERALS_PATH:-}" ]] && has_big_files "${HOME}/GeneralsX/Generals"; then
     export CNC_GENERALS_PATH="$(with_trailing_slash "${HOME}/GeneralsX/Generals")"
 fi
+for _generals_candidate in \
+    "${HOME}/Games/command-conquer-generals-zero-hour/drive_c/Program Files/EA Games/Command and Conquer Generals" \
+    "${HOME}/.wine/drive_c/Program Files/EA Games/Command and Conquer Generals" \
+    "${HOME}/.steam/steam/steamapps/common/Command and Conquer Generals" \
+    "${HOME}/.local/share/Steam/steamapps/common/Command and Conquer Generals"; do
+    if [[ -z "${CNC_GENERALS_PATH:-}" ]] && has_big_files "${_generals_candidate}"; then
+        export CNC_GENERALS_PATH="$(with_trailing_slash "${_generals_candidate}")"
+        break
+    fi
+done
+unset _generals_candidate
 
 if [[ -n "${CNC_GENERALS_PATH:-}" && -z "${CNC_GENERALS_INSTALLPATH:-}" ]]; then
     export CNC_GENERALS_INSTALLPATH="$(with_trailing_slash "${CNC_GENERALS_PATH}")"
@@ -289,6 +308,16 @@ fi
 if [[ -n "${CNC_GENERALS_PATH:-}" ]]; then
     echo "INFO: AppImage base Generals path: ${CNC_GENERALS_PATH}"
     cd "${CNC_GENERALS_PATH}"
+    if [[ -f "${APPDIR}/usr/share/generalsx/generalsx.big" ]]; then
+        _stage_tmp="${CNC_GENERALS_PATH}/generalsx.big.tmp.$$"
+        rm -f "${_stage_tmp}" 2>/dev/null || true
+        if cp -f "${APPDIR}/usr/share/generalsx/generalsx.big" "${_stage_tmp}" 2>/dev/null && mv -f "${_stage_tmp}" "${CNC_GENERALS_PATH}/generalsx.big" 2>/dev/null; then
+            rm -f "${CNC_GENERALS_PATH}/Data/INI/FXListGeneralsX.ini" 2>/dev/null || true
+        else
+            rm -f "${_stage_tmp}" 2>/dev/null || true
+            echo "WARNING: could not stage generalsx.big into ${CNC_GENERALS_PATH}" >&2
+        fi
+    fi
 fi
 
 if [[ -z "${ALSOFT_DISABLE_CPU_EXTS:-}" ]]; then

@@ -96,6 +96,7 @@ jobs:
             autoconf-archive \
             libtool \
             libltdl-dev \
+            nasm \
             libasound2-dev \
             libpulse-dev \
             libaudio-dev \
@@ -167,6 +168,7 @@ jobs:
           NGMP_WEB_PORTAL_URL: ${{ secrets.NGMP_WEB_PORTAL_URL }}
           NGMP_MOTD_URL: ${{ secrets.NGMP_MOTD_URL }}
         run: |
+          set -o pipefail
           mkdir -p logs
           cmake --preset "${PRESET}" 2>&1 | tee logs/configure_linux.log
           echo "CMake configuration complete."
@@ -175,6 +177,7 @@ jobs:
         env:
           PRESET: ${{ inputs.preset }}
         run: |
+          set -o pipefail
           mkdir -p logs
           cmake --build "build/${PRESET}" --target ${{ matrix.game.target }} 2>&1 | tee logs/build_${{ matrix.game.log_suffix }}_linux.log
           echo "Build complete."
